@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Simulador do formulário</title>
+<style>
+  /* An approximation of WhatsApp's Flow screen, in its light and dark themes. Only Meta's preview is the real thing. */
+  :root {
+    color-scheme: light dark;
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    --line: #e9edef; --sheet: #ffffff; --text: #111b21; --muted: #667781;
+    --accent: #008069; --on-accent: #ffffff; --panel-line: #8884;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --line: #222d34; --sheet: #111b21; --text: #e9edef; --muted: #8696a0; --accent: #00a884; --on-accent: #111b21; }
+  }
+  body { margin: 0; padding: 12px; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 900px; margin: auto; }
+  @media (min-width: 800px) { main { grid-template-columns: 390px 1fr; align-items: start; } #controles { grid-column: 1 / -1; } }
+  #controles { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  #controles label { display: flex; gap: 6px; align-items: center; max-width: 100%; min-width: 0; }
+  select { min-width: 0; width: 100%; }
+  #controles button { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--panel-line); background: none; color: inherit; font: inherit; cursor: pointer; }
+
+  #telefone { display: flex; flex-direction: column; min-height: 720px; background: var(--sheet); color: var(--text); border: 1px solid var(--panel-line); border-radius: 24px; overflow: hidden; }
+  #barra { display: flex; gap: 14px; align-items: center; padding: 16px; font-size: 18px; font-weight: 600; border-bottom: 1px solid var(--line); }
+  #barra::before { content: "\2715"; font-weight: 400; color: var(--muted); }
+  #tela { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+  #tela h2 { margin: 0; font-size: 22px; line-height: 1.25; }
+  #tela h3 { margin: 6px 0 0; font-size: 17px; line-height: 1.3; }
+  #tela p { margin: 0; font-size: 15px; line-height: 1.4; }
+  #tela ul, #tela ol { margin: 0; padding-left: 20px; font-size: 15px; }
+  #tela small { display: block; font-size: 13px; line-height: 1.35; color: var(--muted); }
+  #tela small p { font-size: inherit; }
+  #tela img { display: block; width: 100%; }
+
+  fieldset { border: 0; margin: 4px 0 0; padding: 0; display: grid; }
+  legend { font-size: 15px; font-weight: 600; padding: 0 0 8px; }
+  fieldset label { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 0; font-size: 15px; border-top: 1px solid var(--line); }
+  fieldset label:last-of-type { border-bottom: 1px solid var(--line); }
+  fieldset input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+  .campo { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+  .campo.large { font-size: 16px; font-weight: 600; color: var(--text); }
+  .campo input, .campo textarea { padding: 12px; border-radius: 8px; border: 1px solid var(--muted); background: none; color: var(--text); font: 400 16px/1.3 inherit; font-family: inherit; }
+  .ajuda { font-size: 13px; font-weight: 400; color: var(--muted); }
+
+  #rodape { padding: 10px 16px 16px; }
+  #legenda { margin-bottom: 8px; font-size: 13px; color: var(--muted); text-align: center; }
+  #acao { width: 100%; padding: 12px; border: 0; border-radius: 24px; background: var(--accent); color: var(--on-accent); font: 600 15px/1.3 inherit; font-family: inherit; cursor: pointer; }
+  #aviso { margin: 0 16px 12px; padding: 10px 12px; border-radius: 8px; background: #b3261e; color: #fff; }
+  #resposta { align-self: flex-end; padding: 8px 12px; border-radius: 12px; background: #1f6f4a33; }
+
+  #painel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+  #painel h3 { margin: 0 0 6px; font-size: 14px; }
+  #painel ul { margin: 0; padding-left: 18px; }
+  .problema { color: #b3261e; }
+  pre { margin: 4px 0 0; padding: 8px; overflow-x: auto; font-size: 12px; border: 1px solid var(--panel-line); border-radius: 8px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <section id="controles" aria-label="Controles">
+    <label>Pessoa <select id="pessoa"></select></label>
+    <label><input type="checkbox" id="init" checked /> INIT ao reabrir</label>
+    <label><input type="checkbox" id="complete" checked /> complete envia nfm_reply</label>
+    <button id="abrir" type="button">Abrir formulário</button>
+    <button id="ping" type="button">Verificar endpoint</button>
+    <button id="repetir" type="button">Repetir nfm_reply</button>
+  </section>
+
+  <section id="telefone" aria-label="Telefone">
+    <div id="barra">WhatsApp</div>
+    <form id="tela"></form>
+    <div id="aviso" role="alert" hidden></div>
+    <div id="rodape" hidden>
+      <div id="legenda" hidden></div>
+      <button id="acao" type="button"></button>
+    </div>
+  </section>
+
+  <section id="painel" aria-label="Painel">
+    <div><h3>flow.json</h3><div id="lint"></div></div>
+    <div><h3>Problemas na última resposta</h3><div id="problemas">Nenhum.</div></div>
+    <div><h3>Conversa com o endpoint</h3><div id="log"></div></div>
+  </section>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const post = async (path, body) => {
+    const response = await fetch(path, { method: "POST", body: JSON.stringify(body) });
+    return response.json();
+  };
+  const el = (tag, props = {}, ...children) => {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  };
+  const token = () => $("pessoa").value;
+
+  /** The markdown Meta documents for TextBody and TextCaption. Anything else stays literal, as it does on the phone. */
+  function inline(text) {
+    const escaped = text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    return escaped
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.+?)\*/g, "<em>$1</em>")
+      .replace(/~~(.+?)~~/g, "<s>$1</s>")
+      .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2">$1</a>');
+  }
+
+  function markdown(text) {
+    const box = el("div");
+    for (const block of text.split(/\n\n+/)) {
+      const lines = block.split("\n");
+      const ordered = lines.every((line) => /^\d+\. /.test(line));
+      const unordered = lines.every((line) => /^[-+] /.test(line));
+      if (ordered || unordered) {
+        const list = el(ordered ? "ol" : "ul");
+        for (const line of lines) list.append(el("li", { innerHTML: inline(line.replace(/^(\d+\.|[-+]) /, "")) }));
+        box.append(list);
+      } else {
+        box.append(el("p", { innerHTML: inline(block) }));
+      }
+    }
+    return box;
+  }
+
+  /** TextBody and TextCaption: literal unless the component turned markdown on. */
+  function textBlock(component) {
+    const { text, type } = component;
+    const weight = component["font-weight"];
+    const body = component.markdown ? markdown(text) : el("p", { textContent: text });
+    if (weight === "bold" || weight === "bold_italic") body.style.fontWeight = "600";
+    if (weight === "italic" || weight === "bold_italic") body.style.fontStyle = "italic";
+    return type === "TextCaption" ? el("small", {}, body) : body;
+  }
+
+  function imageMime(base64) {
+    return base64.startsWith("/9j/") ? "image/jpeg" : "image/png";
+  }
+
+  function image(component) {
+    const node = el("img", { src: `data:${imageMime(component.src)};base64,${component.src}`, alt: component["alt-text"] ?? "" });
+    if (component.height) node.style.height = `${component.height}px`;
+    node.style.objectFit = component["scale-type"] === "cover" ? "cover" : "contain";
+    return node;
+  }
+
+  function field(component) {
+    const { type, name, label } = component;
+    const helper = component["helper-text"];
+    const help = helper ? [el("span", { className: "ajuda", textContent: helper })] : [];
+    const className = component["label-variant"] === "large" ? "campo large" : "campo";
+    if (type === "TextInput") {
+      return el("label", { className }, label, el("input", { name, type: "text", maxLength: component["max-chars"] ?? 80 }), ...help);
+    }
+    if (type === "TextArea") {
+      return el("label", { className }, label, el("textarea", { name, rows: 3, maxLength: component["max-length"] ?? 600 }), ...help);
+    }
+    const inputType = type === "CheckboxGroup" ? "checkbox" : "radio";
+    const options = component["data-source"].map((option) =>
+      el("label", {}, el("span", { textContent: option.title }), el("input", { type: inputType, name, value: option.id })),
+    );
+    return el("fieldset", {}, el("legend", { textContent: label }), ...options);
+  }
+
+  function render(component) {
+    switch (component.type) {
+      case "TextHeading":
+        return el("h2", { textContent: component.text });
+      case "TextSubheading":
+        return el("h3", { textContent: component.text });
+      case "TextBody":
+      case "TextCaption":
+        return textBlock(component);
+      case "Image":
+        return image(component);
+      default:
+        return field(component);
+    }
+  }
+
+  function readForm() {
+    const values = {};
+    for (const element of $("tela").elements) {
+      if (!element.name) continue;
+      if (element.type === "checkbox") {
+        values[element.name] ??= [];
+        if (element.checked) values[element.name].push(element.value);
+      } else if (element.type === "radio") {
+        if (element.checked) values[element.name] = element.value;
+      } else {
+        values[element.name] = element.value;
+      }
+    }
+    return values;
+  }
+
+  function show(state) {
+    const screen = state.screen;
+    const tela = $("tela");
+    tela.replaceChildren();
+    $("barra").textContent = screen?.title ?? "WhatsApp";
+    $("aviso").hidden = !state.snackbar;
+    $("aviso").textContent = state.snackbar ?? "";
+
+    if (state.ended) {
+      tela.append(el("p", { id: "fim", textContent: "Formulário encerrado." }));
+      if ($("complete").checked) tela.append(el("div", { id: "resposta", textContent: "Enviado (nfm_reply)" }));
+      $("rodape").hidden = true;
+    } else if (screen) {
+      tela.dataset.tela = screen.id;
+      for (const component of screen.children) {
+        if (component.type !== "Footer") tela.append(render(component));
+      }
+      const footer = screen.children.find((c) => c.type === "Footer");
+      $("acao").textContent = footer.label;
+      const caption = footer["center-caption"];
+      $("legenda").hidden = !caption;
+      $("legenda").textContent = caption ?? "";
+      $("rodape").hidden = false;
+    }
+    window.scrollTo(0, 0);
+    renderPanel(state);
+  }
+
+  /** Separate from the phone, so a health check doesn't wipe the screen someone is on. */
+  function renderPanel(state) {
+    const problems = state.problems ?? [];
+    $("problemas").replaceChildren(
+      problems.length ? el("ul", {}, ...problems.map((p) => el("li", { className: "problema", textContent: p }))) : "Nenhum.",
+    );
+    $("log").replaceChildren(
+      ...(state.log ?? []).map((entry) =>
+        el("div", {}, `${entry.request}: HTTP ${entry.status}`, el("pre", { textContent: JSON.stringify(entry.response, null, 1) ?? "" })),
+      ),
+    );
+  }
+
+  async function start() {
+    const { lint, people, target } = await (await fetch("/sim/inicio")).json();
+    $("lint").replaceChildren(
+      lint.length
+        ? el("ul", {}, ...lint.map((p) => el("li", { className: "problema", textContent: p })))
+        : `Passa no lint. Endpoint em ${target}.`,
+    );
+    const options = people.map((p) =>
+      el("option", { value: p.token, textContent: `${p.event} (${p.stage}): ${p.name}, ${p.answer}${p.override ? `, ${p.override}` : ""}` }),
+    );
+    options.push(el("option", { value: "flows-builder-previa", textContent: "Token desconhecido (prévia do builder)" }));
+    $("pessoa").replaceChildren(...options);
+  }
+
+  $("abrir").onclick = async () => show(await post("/sim/abrir", { token: token(), refireInit: $("init").checked }));
+  $("acao").onclick = async () =>
+    show(await post("/sim/enviar", { token: token(), form: readForm(), emitReply: $("complete").checked }));
+  $("repetir").onclick = async () => show(await post("/sim/repetir", { token: token() }));
+  $("ping").onclick = async () => {
+    const { status, response, problems } = await post("/sim/ping", {});
+    renderPanel({ problems, log: [{ request: "ping", status, response }] });
+  };
+  $("tela").onsubmit = (event) => event.preventDefault();
+  start();
+</script>
+</body>
+</html>

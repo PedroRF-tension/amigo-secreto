@@ -1,0 +1,23 @@
+# One Postgres for every checkout: a fixed name, so db:up in a worktree reuses it instead of clashing on the port.
+name: amigo-secreto
+services:
+  postgres:
+    image: postgres:16-alpine
+    # Throwaway data, and tests wipe tables before every test: with syncing on, npm test takes minutes, not seconds.
+    command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+    environment:
+      POSTGRES_USER: amigo
+      POSTGRES_PASSWORD: amigo
+      POSTGRES_DB: amigo
+    ports:
+      - "127.0.0.1:55433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U amigo"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:

@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+@import "@heroui-pro/react/css";
+
+@theme inline {
+  --font-sans: var(--font-figtree);
+  --font-heading: var(--font-fraunces);
+  --color-festive: var(--festive);
+  --color-festive-soft: var(--festive-soft);
+}
+
+/* Design system "Amigo Secreto" (DESIGN.md): deep green, warm red only for small moments. */
+:root,
+.light,
+[data-theme="light"] {
+  --accent: oklch(0.42 0.095 158);
+  --accent-foreground: oklch(0.985 0.005 150);
+  --focus: oklch(0.42 0.095 158);
+
+  --background: oklch(0.975 0.006 110);
+  --surface: oklch(0.998 0.002 110);
+  --surface-secondary: oklch(0.955 0.008 120);
+  --surface-tertiary: oklch(0.93 0.01 125);
+  --overlay: oklch(0.998 0.002 110);
+  --muted: oklch(0.5 0.018 150);
+  --border: oklch(0.905 0.01 130);
+  --separator: oklch(0.925 0.008 130);
+
+  --danger: oklch(0.55 0.185 27);
+  --festive: oklch(0.56 0.17 29);
+  --festive-soft: oklch(0.56 0.17 29 / 0.1);
+  --radius: 0.625rem;
+}
+
+.dark,
+[data-theme="dark"] {
+  --accent: oklch(0.72 0.125 158);
+  --accent-foreground: oklch(0.2 0.03 160);
+  --focus: oklch(0.72 0.125 158);
+
+  --background: oklch(0.17 0.012 165);
+  --surface: oklch(0.215 0.014 165);
+  --surface-secondary: oklch(0.255 0.014 165);
+  --surface-tertiary: oklch(0.285 0.014 165);
+  --overlay: oklch(0.23 0.014 165);
+  --muted: oklch(0.72 0.016 155);
+  --border: oklch(0.3 0.014 165);
+  --separator: oklch(0.27 0.012 165);
+  --default: oklch(0.29 0.012 165);
+  --segment: oklch(0.36 0.014 165);
+  --field-background: oklch(0.255 0.014 165);
+
+  --danger: oklch(0.66 0.18 27);
+  --festive: oklch(0.72 0.15 32);
+  --festive-soft: oklch(0.72 0.15 32 / 0.14);
+}
+
+/* Lists read as one Card with divided rows, the same surface as every other list in the panel. */
+.list-view--primary {
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--surface);
+  box-shadow: var(--surface-shadow);
+}
+
+/* ListView mutes every icon in a row, which would wash out the one mark whose color carries the status. */
+.list-view__item .status-glyph svg {
+  color: inherit;
+}
+
+/* The panel's own gutters: the brand lines up with the page's content below it. */
+.panel-navbar .navbar__header {
+  padding-inline: 1rem;
+}
+
+@media (min-width: 40rem) {
+  .panel-navbar .navbar__header {
+    padding-inline: 1.5rem;
+  }
+}
+
+/* A row's checkbox stays 16 px to look at, and catches 40 px of thumb. */
+.list-view__selection-cell .checkbox__content {
+  margin: -0.75rem;
+  padding: 0.75rem;
+}
+
+/* The display face is only for names and page titles; the rest is the interface face. */
+.font-display {
+  font-family: var(--font-fraunces), serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.015em;
+}

@@ -1,0 +1,16 @@
+node_modules
+.next
+.git
+.env*
+!.env.example
+.mcp.json
+.claude
+coverage
+screenshots
+test-results
+playwright-report
+docker-compose.dev.yml
+dev
+tests
+scripts/flow-ping.mts
+*.md
